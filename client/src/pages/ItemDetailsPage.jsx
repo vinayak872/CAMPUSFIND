@@ -175,8 +175,7 @@ export default function ItemDetailsPage() {
   const isOwner = Boolean(
     user?.id && String(item.reportedBy?.id) === String(user.id)
   );
-  const canClaim =
-    item.type === 'found' && item.status === 'active' && !isOwner;
+  const canClaim = item.status === 'active' && !isOwner;
   const showImage = Boolean(item.imageUrl && !imgFailed);
 
   return (
@@ -310,10 +309,14 @@ export default function ItemDetailsPage() {
             </span>
             <div>
               <h2 id="claim-item-heading" className="text-lg font-semibold text-slate-900">
-                Is this your belonging? Submit an ownership claim
+                {item.type === 'found'
+                  ? 'Is this your belonging? Submit an ownership claim'
+                  : 'Found this item? Submit a claim with your proof'}
               </h2>
               <p className="mt-1 text-sm text-slate-600">
-                Your description is kept private and shared only with the finder to verify ownership.
+                {item.type === 'found'
+                  ? 'Your description is kept private and shared only with the finder to verify ownership.'
+                  : 'Your proof is kept private and shared only with the person who reported this item.'}
               </p>
             </div>
           </div>
@@ -356,7 +359,11 @@ export default function ItemDetailsPage() {
                   maxLength={1000}
                   value={ownershipDescription}
                   onChange={(e) => setOwnershipDescription(e.target.value)}
-                  placeholder="Describe unique identifiers only the owner would know (e.g., wallpaper, initials, contents inside, serial ending)..."
+                  placeholder={
+                    item.type === 'found'
+                      ? 'Describe unique identifiers only the owner would know (e.g., wallpaper, initials, contents inside, serial ending)...'
+                      : 'Provide proof or details confirming you have or found this item (e.g., matching marks, where it is kept, how to verify)...'
+                  }
                   className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 focus:outline-none sm:text-sm"
                 />
               </div>

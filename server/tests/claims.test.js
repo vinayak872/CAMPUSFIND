@@ -457,7 +457,7 @@ describe('Ownership Claims Workflow (/api/claims)', () => {
     assert.deepEqual(strangerRecData.claims, []);
   });
 
-  it('rejects duplicate claims, self-claims, lost-item claims, and recovered-item claims', async () => {
+  it('allows claims on active lost items, and rejects duplicate claims, self-claims, and recovered-item claims', async () => {
     // Self-claim -> 403
     const selfRes = await fetch(`${baseUrl}/api/claims`, {
       method: 'POST',
@@ -467,12 +467,12 @@ describe('Ownership Claims Workflow (/api/claims)', () => {
       },
       body: JSON.stringify({
         itemId: activeFoundItem._id.toString(),
-        ownershipDescription: 'I found this item and am testing self claim.',
+        ownershipDescription: 'I reported this item and am testing self claim.',
       }),
     });
     assert.equal(selfRes.status, 403);
 
-    // Lost-item claim -> 400
+    // Active lost-item claim by non-owner -> 201
     const lostRes = await fetch(`${baseUrl}/api/claims`, {
       method: 'POST',
       headers: {
@@ -481,10 +481,33 @@ describe('Ownership Claims Workflow (/api/claims)', () => {
       },
       body: JSON.stringify({
         itemId: activeLostItem._id.toString(),
-        ownershipDescription: 'Trying to claim a lost item instead of found.',
+        ownershipDescription: 'Found this student ID card near the library desk.',
       }),
     });
-    assert.equal(lostRes.status, 400);
+    assert.equal(lostRes.status, 201);
+    const lostClaimData = await lostRes.json();
+
+    // Lost-item reporter sees the claim in /received and can approve it
+    const lostRecRes = await fetch(`${baseUrl}/api/claims/received`, {
+      headers: { Authorization: `Bearer ${finderToken}` },
+    });
+    const lostRecData = await lostRecRes.json();
+    assert.equal(lostRecRes.status, 200);
+    assert.equal(lostRecData.claims.length, 1);
+
+    const approveLostClaimRes = await fetch(
+      `${baseUrl}/api/claims/${lostClaimData.claim.id}/status`,
+      {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${finderToken}`,
+        },
+        body: JSON.stringify({ status: 'approved' }),
+      }
+    );
+    assert.equal(approveLostClaimRes.status, 200);
+    assert.equal(activeLostItem.status, 'recovered');
 
     // Recovered-item claim -> 409
     const recoveredRes = await fetch(`${baseUrl}/api/claims`, {

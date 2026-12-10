@@ -94,7 +94,7 @@ export default function DashboardPage() {
     {
       label: 'Pending Claims to Review',
       value: state.pendingReceivedCount,
-      sub: 'On your found items',
+      sub: 'On your reported items',
       to: '/claims?tab=received',
       icon: Inbox,
       tone: 'bg-amber-50 text-amber-600',
@@ -230,9 +230,9 @@ export default function DashboardPage() {
               {state.receivedClaims.length === 0 && state.myClaims.length === 0 ? (
                 <EmptyState
                   title="No claims activity yet"
-                  description="Claims you submit or receive on your found items will appear here."
-                  actionLabel="Browse Found Items"
-                  actionTo="/items?type=found"
+                  description="Claims you submit or receive on your reported items will appear here."
+                  actionLabel="Browse Items"
+                  actionTo="/items"
                 />
               ) : (
                 <ul className="divide-y divide-slate-100">

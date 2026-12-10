@@ -127,7 +127,7 @@ export default function ClaimManagementPage() {
           Claim Management
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Review ownership claims received on your found items or track claims you submitted.
+          Review claims received on your reported items or track claims you submitted.
         </p>
       </div>
 
@@ -207,13 +207,13 @@ export default function ClaimManagementPage() {
           }
           description={
             activeTab === 'received'
-              ? 'When another student claims one of your found items, their verification details will appear here.'
-              : 'Browse active found items and submit an ownership claim when you spot your belonging.'
+              ? 'When another student submits a claim on one of your reported items, their verification details will appear here.'
+              : 'Browse active lost or found items and submit a claim with proof.'
           }
           actionLabel={
-            activeTab === 'received' ? 'Report a Found Item' : 'Browse Found Items'
+            activeTab === 'received' ? 'Report an Item' : 'Browse Items'
           }
-          actionTo={activeTab === 'received' ? '/report?type=found' : '/items?type=found'}
+          actionTo={activeTab === 'received' ? '/report' : '/items'}
         />
       ) : (
         <div className="space-y-4">

@@ -220,10 +220,10 @@ campusFind/
 ### Ownership Claims
 | Method & Endpoint | Access | Description |
 | :--- | :--- | :--- |
-| `POST /api/claims` | Protected | Submit private ownership claim on an active found item (`201`) |
+| `POST /api/claims` | Protected | Submit private ownership/recovery claim on an active item (`201`) |
 | `GET /api/claims/my-claims` | Protected | List claims submitted by the authenticated user (`200`) |
-| `GET /api/claims/received` | Protected | List claims received on the user's found items (`200`) |
-| `PATCH /api/claims/:id/status` | Protected (Finder) | Approve or reject a pending claim inside a MongoDB transaction (`200` / `403` / `409`) |
+| `GET /api/claims/received` | Protected | List claims received on the user's reported items (`200`) |
+| `PATCH /api/claims/:id/status` | Protected (Reporter) | Approve or reject a pending claim inside a MongoDB transaction (`200` / `403` / `409`) |
 
 ---
 

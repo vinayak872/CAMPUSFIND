@@ -109,7 +109,7 @@ function parseClaimListQuery(query = {}) {
 
 /**
  * POST /api/claims
- * Submits a private ownership claim for an active found item.
+ * Submits a private ownership/recovery claim for any active item.
  */
 const submitClaim = asyncHandler(async (req, res) => {
   const { itemId, ownershipDescription } = req.body || {};
@@ -136,13 +136,6 @@ const submitClaim = asyncHandler(async (req, res) => {
     throw new AppError('Item not found', HTTP_STATUS.NOT_FOUND);
   }
 
-  if (item.type !== 'found') {
-    throw new AppError(
-      'Claims can only be submitted for found items',
-      HTTP_STATUS.BAD_REQUEST
-    );
-  }
-
   if (item.status !== 'active') {
     throw new AppError(
       'This item has already been recovered and is no longer accepting claims',
@@ -153,7 +146,7 @@ const submitClaim = asyncHandler(async (req, res) => {
   const reporterId = item.reportedBy?._id || item.reportedBy;
   if (String(reporterId) === String(req.user._id)) {
     throw new AppError(
-      'You cannot submit a claim for your own found item',
+      'You cannot submit a claim for your own item',
       HTTP_STATUS.FORBIDDEN
     );
   }
@@ -225,17 +218,16 @@ const getMyClaims = asyncHandler(async (req, res) => {
 
 /**
  * GET /api/claims/received
- * Lists ownership claims received on found items reported by the authenticated user.
+ * Lists ownership claims received on items reported by the authenticated user.
  */
 const getReceivedClaims = asyncHandler(async (req, res) => {
   const { filter, page, limit, skip } = parseClaimListQuery(req.query);
 
-  const myFoundItems = await Item.find({
+  const myReportedItems = await Item.find({
     reportedBy: req.user._id,
-    type: 'found',
   }).select('_id');
 
-  const itemIds = myFoundItems.map((item) => item._id);
+  const itemIds = myReportedItems.map((item) => item._id);
   if (itemIds.length === 0) {
     return res.status(HTTP_STATUS.OK).json({
       success: true,
@@ -320,15 +312,8 @@ const updateClaimStatus = asyncHandler(async (req, res) => {
     const reporterId = item.reportedBy?._id || item.reportedBy;
     if (String(reporterId) !== String(req.user._id)) {
       throw new AppError(
-        'Only the found item reporter can approve or reject claims',
+        'Only the item reporter can approve or reject claims',
         HTTP_STATUS.FORBIDDEN
-      );
-    }
-
-    if (item.type !== 'found') {
-      throw new AppError(
-        'Claims can only be processed for found items',
-        HTTP_STATUS.BAD_REQUEST
       );
     }
 
