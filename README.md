@@ -137,8 +137,7 @@ campusFind/
 │       ├── App.jsx
 │       ├── main.jsx
 │       ├── index.css
-│       ├── api/axios.js
-│       ├── components/             # Navbar, Footer, ItemCard, SearchBar, FilterPanel, StatusBadge, MatchScore, etc.
+│       ├── components/             # Navbar, Footer, ItemCard, SearchBar, FilterPanel, StatusBadge, MatchScore, Pagination, etc.
 │       ├── context/                # AuthContext & AuthProvider
 │       ├── hooks/                  # useAuth, useDebounce
 │       ├── layouts/                # MainLayout
@@ -304,11 +303,11 @@ npm run dev
 ## Testing Instructions
 
 ```bash
-# Run backend unit and API tests (Node test runner)
+# Run backend unit and API tests (55 tests via Node test runner)
 cd server
 npm test
 
-# Verify live MongoDB connection using server/.env
+# Verify live MongoDB Atlas connection using server/.env
 npm run db:check
 
 # Run frontend linter and production build
@@ -317,21 +316,21 @@ npm run lint
 npm run build
 ```
 
-See [`docs/testing.md`](docs/testing.md) for the complete QA test report, bugs identified, fixes implemented, and verified results.
+See [`docs/testing.md`](docs/testing.md) for the complete QA test report, bugs identified, fixes implemented, and verified manual and automated results.
 
 ---
 
 ## Screenshots
 
-> **Placeholder Notice:** Actual screenshots have not been added yet. Capture screenshots of your local running application, place them inside [`docs/screenshots/`](docs/screenshots/), and replace the paths below before final submission.
+> **Placeholder Notice:** Replace the placeholder paths below after saving actual application screenshots inside [`docs/screenshots/`](docs/screenshots/).
 
-| Screen | Placeholder Path |
+| Screen | Reference Path |
 | :--- | :--- |
-| Home Page (Hero, Search, Stats, Recent Items) | `docs/screenshots/home-page.png` *(placeholder — replace with actual screenshot)* |
-| Browse & Filter Items | `docs/screenshots/browse-items.png` *(placeholder — replace with actual screenshot)* |
-| Item Details & Smart Match Score | `docs/screenshots/item-matches.png` *(placeholder — replace with actual screenshot)* |
-| Claim Management Workflow | `docs/screenshots/claim-management.png` *(placeholder — replace with actual screenshot)* |
-| Mobile Responsive View (`375px`) | `docs/screenshots/mobile-view.png` *(placeholder — replace with actual screenshot)* |
+| Home Page (Hero, Search, Live Stats, Recent Items) | [`docs/screenshots/home-page.png`](docs/screenshots/home-page.png) *(placeholder — replace with actual screenshot)* |
+| Browse & Filter Items | [`docs/screenshots/browse-items.png`](docs/screenshots/browse-items.png) *(placeholder — replace with actual screenshot)* |
+| Item Details & Smart Match Score | [`docs/screenshots/item-matches.png`](docs/screenshots/item-matches.png) *(placeholder — replace with actual screenshot)* |
+| Claim Management Workflow | [`docs/screenshots/claim-management.png`](docs/screenshots/claim-management.png) *(placeholder — replace with actual screenshot)* |
+| Mobile Responsive View (`375px`) | [`docs/screenshots/mobile-view.png`](docs/screenshots/mobile-view.png) *(placeholder — replace with actual screenshot)* |
 
 ---
 
@@ -353,7 +352,15 @@ See [`docs/testing.md`](docs/testing.md) for the complete QA test report, bugs i
 ---
 
 ## AI Development Experience
-See [`docs/code0-experience.md`](docs/code0-experience.md) for the structured log template documenting prompts, suggestions, independent verification, modifications, and outcomes.
+
+### Code0 Usage & Monthly Organizational Limit
+- **Code0** was part of the assessment environment, however **Code0 reached its monthly organizational usage limit** during the assessment window.
+- All genuine Code0 interaction slots are preserved in [`docs/code0-experience.md`](docs/code0-experience.md) without any fabricated prompts or contributions.
+
+### Supplementary Development Tool
+- **Google Antigravity** was used as a supplementary development tool to assist with MERN stack architecture, backend/frontend implementation, edge-case debugging, automated test coverage, and documentation verification—with every change reviewed and manually verified locally using MongoDB Atlas and dummy user accounts.
+
+See [`docs/code0-experience.md`](docs/code0-experience.md) for the full Code0 and AI development log.
 
 ---
 

@@ -1,8 +1,8 @@
 # CampusFind QA & Testing Report
 
 **Author / QA Reviewer:** Vinayak Kumar  
-**Date:** 2026-12-10  
-**Scope:** Full-stack code review, automated Node unit/API tests (`server/tests/*.test.js`), frontend static analysis & production build (`oxlint`, `vite build`), temporary local MongoDB replica-set E2E verification, and live Chrome browser walkthrough (desktop `1280×800` and mobile `375×812`).
+**Date:** 2026-12-12  
+**Scope:** Full-stack code review, automated Node unit/API tests (`server/tests/*.test.js`), frontend static analysis & production build (`oxlint`, `vite build`), live MongoDB Atlas connection & manual end-to-end testing with dummy accounts, temporary local MongoDB replica-set E2E verification, and Chrome DevTools walkthrough (desktop `1280×800` and mobile `375×812`).
 
 ---
 
@@ -21,7 +21,7 @@
 | **TC-09** | Item deletion (`DELETE /api/items/:id`) | Owner deletes item (`200`), subsequent `GET /api/items/:id` returns `404`, associated claims cleaned up | Verified via `items.test.js` (`200` + `404`) | **Pass** |
 | **TC-10** | Unauthorized item modification (`PATCH`/`DELETE /api/items/:id`) | Non-owner receives `403 Forbidden` | Verified via `items.test.js` (`403` on both `PATCH` and `DELETE`) | **Pass** |
 | **TC-11** | Search and filtering (`GET /api/items` & `/items`) | Searches title/description, filters by `type`, `category`, `location`, `status`, paginates and sorts | Verified via `items.test.js`, MongoDB E2E, and Chrome UI (`search=Hydro&type=found`) | **Pass** |
-| **TC-12** | Smart matching algorithm (`utils/matchingAlgorithm.js` & `GET /api/items/:id/matches`) | Opposite active items scored `0–100` (threshold `>= 60`, max `10`, sorted desc, excludes recovered/self) | Verified via 9 unit + 2 API tests in `matchingAlgorithm.test.js` and Chrome UI (`100 / 100` match + 5 reasons) | **Pass** |
+| **TC-12** | Smart matching algorithm (`utils/matchingAlgorithm.js` & `GET /api/items/:id/matches`) | Opposite active items scored `0–100` (threshold `>= 60`, max `10`, sorted desc, excludes recovered/self, fails soft on invalid inputs) | Verified via 25 unit + 2 API tests in `matchingAlgorithm.test.js` and Chrome UI (`100 / 100` match + 5 reasons) | **Pass** |
 | **TC-13** | Ownership claim submission (`POST /api/claims` & `/items/:id`) | Non-owner submits private `ownershipDescription` on any active item (`lost` or `found`) (`201`, `pending`); hidden from non-authorized users | Verified via `claims.test.js` (both active `lost` and `found`), MongoDB E2E, and Chrome UI (`Owner Maya` claim) | **Pass** |
 | **TC-14** | Duplicate claim prevention (`POST /api/claims`) | Same claimant cannot submit a second claim for the same item (`409 Conflict`) | Verified via `claims.test.js` (`409 Conflict`) | **Pass** |
 | **TC-15** | Claim approval (`PATCH /api/claims/:id/status` & `/claims`) | Approving marks claim `approved`, item `recovered`, rejects competing pending claims, reveals claimant email to finder | Verified via `claims.test.js`, MongoDB replica-set transaction E2E, and Chrome UI modal approval | **Pass** |
@@ -68,16 +68,16 @@
 
 ---
 
-## 3. Automated Verification Summary
+## 3. Automated & Manual Verification Summary
 
-- **Backend (`cd server && npm test`):** Ran after final backend edits — **39/39 tests passed** (`0` failures, `0` warnings) across `auth.test.js`, `items.test.js`, `claims.test.js`, `matchingAlgorithm.test.js`, `models.test.js`, and `middleware.test.js`.
+- **Backend (`cd server && npm test`):** **55/55 tests passed** (`0` failures, `0` warnings) across `auth.test.js` (7), `claims.test.js` (6), `items.test.js` (7), `matchingAlgorithm.test.js` (25 unit + 2 endpoint), `middleware.test.js` (4), and `models.test.js` (4).
 - **Frontend (`cd client && npm run lint && npm run build`):** `oxlint` passed with **0 warnings and 0 errors** across 39 files; `vite build` succeeded cleanly.
-- **Database Check (`cd server && npm run db:check`):** Currently blocked (`MONGODB_URI` is intentionally empty in `server/.env`); live DB persistence and MongoDB transactions were verified against a temporary local single-node `mongod` replica set (`rs0`) during QA.
+- **Live MongoDB Atlas & Manual End-to-End Testing:** Verified live Atlas connection via `npm run db:check` (`Connected successfully` to the configured MongoDB Atlas cluster), and manually tested registration, login, lost/found item reporting, browsing, matching, and claim submission workflows in Chrome using dummy user accounts.
 
 ---
 
 ## 4. Known Limitations
-- **Persistent Atlas Credentials Not Configured:** `server/.env` intentionally leaves `MONGODB_URI` and `JWT_SECRET` empty so no secrets are stored in the repository; configure them locally before running `npm run dev`.
-- **Replica Set Requirement:** `PATCH /api/claims/:id/status` requires a MongoDB replica set (such as MongoDB Atlas) for multi-document transactions.
-- **Automated Backend Suite Uses In-Memory Mocks:** `server/tests/*.test.js` mocks Mongoose model persistence so tests execute offline and deterministically without external database credentials.
-- **Browser Overflow Script Check:** `mcp_chrome_devtools_evaluate_script` timed out waiting for user MCP permission during mobile QA, so overflow verification relied on responsive layout classes, DOM snapshot, and visual screenshot inspection at `375×812`.
+- **Environment Files Excluded from Git:** `server/.env` and `client/.env` are excluded via `.gitignore`; reviewers cloning the repository must configure their own `MONGODB_URI`, `JWT_SECRET`, and `VITE_API_URL` from `.env.example`.
+- **Replica Set Requirement:** `PATCH /api/claims/:id/status` requires a MongoDB replica set (supported out-of-the-box on MongoDB Atlas) for multi-document transactions.
+- **Automated Backend Suite Uses In-Memory Mocks:** `server/tests/*.test.js` mocks Mongoose model persistence so automated tests execute offline and deterministically without external database credentials.
+- **Browser Overflow Script Check:** `mcp_chrome_devtools_evaluate_script` timed out waiting for user MCP permission during automated mobile QA, so overflow verification relied on responsive layout classes, DOM snapshot, and visual screenshot inspection at `375×812`.

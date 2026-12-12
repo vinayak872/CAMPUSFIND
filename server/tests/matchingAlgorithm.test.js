@@ -213,6 +213,239 @@ describe('Rule-Based Matching Algorithm', () => {
       );
     }
   });
+
+  it('awards no points when both items have empty category, location, or color', () => {
+    const blankSource = {
+      ...BASE_LOST_ITEM,
+      _id: 'blank-src',
+      category: '',
+      location: '   ',
+      color: '',
+    };
+    const blankCandidate = {
+      ...BASE_LOST_ITEM,
+      _id: 'blank-cand',
+      type: 'found',
+      category: '',
+      location: '',
+      color: '   ',
+    };
+
+    const result = calculateMatchScore(blankSource, blankCandidate);
+    // Only title (+10) and date (+10) can score; empty must never equal empty.
+    assert.equal(result.matchingScore, 20);
+    assert.deepEqual(result.reasons, [
+      'Similar title (+10)',
+      'Event dates within 3 days (+10)',
+    ]);
+  });
+
+  it('loses only the missing-field points when title, color, or date is absent', () => {
+    const sparseFound = {
+      ...BASE_LOST_ITEM,
+      _id: 'found-sparse',
+      type: 'found',
+      title: '',
+      color: undefined,
+      date: null,
+    };
+
+    const result = calculateMatchScore(BASE_LOST_ITEM, sparseFound);
+    assert.equal(result.matchingScore, 60); // category + location only
+    assert.equal(findMatchingItems(BASE_LOST_ITEM, [sparseFound]).length, 1);
+  });
+
+  it('awards date points at exactly 3 days in either direction, never beyond', () => {
+    const withDate = (date) => ({
+      ...BASE_LOST_ITEM,
+      _id: 'found-date',
+      type: 'found',
+      date,
+    });
+    const scoreFor = (date) =>
+      calculateMatchScore(BASE_LOST_ITEM, withDate(date)).matchingScore;
+
+    assert.equal(scoreFor('2026-12-11T10:00:00.000Z'), 100); // exactly +3 days
+    assert.equal(scoreFor('2026-12-05T10:00:00.000Z'), 100); // exactly -3 days
+    assert.equal(scoreFor('2026-12-11T10:00:01.000Z'), 90); // 3 days + 1 second
+    assert.equal(scoreFor('2026-12-04T09:59:59.000Z'), 90); // 3 days + 1 second earlier
+  });
+
+  it('earns no date points for invalid, empty, or missing date values', () => {
+    const withDate = (date) => ({
+      ...BASE_LOST_ITEM,
+      _id: 'found-bad-date',
+      type: 'found',
+      date,
+    });
+
+    for (const badDate of ['not-a-date', '', null, undefined]) {
+      const result = calculateMatchScore(BASE_LOST_ITEM, withDate(badDate));
+      assert.equal(result.matchingScore, 90, `date=${String(badDate)} must lose date points`);
+      assert.ok(
+        !result.reasons.some((reason) => reason.includes('3 days')),
+        'no date reason may appear for an invalid date'
+      );
+    }
+  });
+
+  it('excludes recovered candidates regardless of status casing', () => {
+    const perfectButRecovered = (status) => ({
+      ...BASE_LOST_ITEM,
+      _id: 'found-recovered-case',
+      type: 'found',
+      status,
+    });
+
+    assert.deepEqual(findMatchingItems(BASE_LOST_ITEM, [perfectButRecovered('Recovered')]), []);
+    assert.deepEqual(findMatchingItems(BASE_LOST_ITEM, [perfectButRecovered('RECOVERED')]), []);
+    assert.equal(findMatchingItems(BASE_LOST_ITEM, [perfectButRecovered('Active')]).length, 1);
+  });
+
+  it('keeps a recovered source item matchable (documented current behaviour)', () => {
+    // NOTE: findMatchingItems checks candidate status only. A recovered SOURCE
+    // still returns matches. Pinning this deliberately: if product intent is
+    // "recovered items get no suggestions", flip this test and add a guard.
+    const recoveredSource = { ...BASE_LOST_ITEM, status: 'recovered' };
+    const perfectFound = { ...BASE_LOST_ITEM, _id: 'found-for-recovered-src', type: 'found' };
+
+    assert.equal(findMatchingItems(recoveredSource, [perfectFound]).length, 1);
+  });
+
+  it('gives no title points when titles contain only stop words', () => {
+    assert.equal(areTitlesSimilar('Lost Item', 'Found Item'), false);
+    assert.equal(areTitlesSimilar('My lost item', 'The found item'), false);
+
+    const result = calculateMatchScore(
+      { ...BASE_LOST_ITEM, title: 'Lost Item' },
+      { ...BASE_LOST_ITEM, _id: 'found-stopwords', type: 'found', title: 'Found Item' },
+    );
+    assert.equal(result.matchingScore, 90); // everything except title
+  });
+
+  it('applies the half-of-shorter-title rule at its exact boundaries', () => {
+    assert.equal(areTitlesSimilar('Casio Calculator', 'Casio Watch'), true); // 1 of 2 = 50%
+    assert.equal(areTitlesSimilar('Casio Scientific Calculator', 'Casio Watch Brand'), false); // 1 of 3 < 50%
+    assert.equal(areTitlesSimilar('Wallet', 'Brown Leather Wallet'), true); // shorter side fully contained
+    assert.equal(areTitlesSimilar('Calculator Scientific Casio Black', 'Black Casio Scientific Calculator'), true); // word order ignored
+  });
+
+  it('keeps input order for equal scores (stable sort, no hidden tie-break)', () => {
+    const tied = ['tie-a', 'tie-b', 'tie-c', 'tie-d'].map((_id) => ({
+      ...BASE_LOST_ITEM,
+      _id,
+      type: 'found',
+    }));
+
+    const matches = findMatchingItems(BASE_LOST_ITEM, tied);
+    assert.deepEqual(
+      matches.map((match) => match.item._id),
+      ['tie-a', 'tie-b', 'tie-c', 'tie-d'],
+    );
+  });
+
+  it('honours custom minScore and maxResults options', () => {
+    const perfect = { ...BASE_LOST_ITEM, _id: 'opt-perfect', type: 'found' };
+    const sixty = {
+      ...BASE_LOST_ITEM,
+      _id: 'opt-sixty',
+      type: 'found',
+      title: 'USB Flash Drive',
+      color: 'Silver',
+      date: '2026-11-01T10:00:00.000Z',
+    };
+    const candidates = [sixty, perfect];
+
+    assert.equal(findMatchingItems(BASE_LOST_ITEM, candidates).length, 2);
+    assert.deepEqual(
+      findMatchingItems(BASE_LOST_ITEM, candidates, { minScore: 61 }).map((m) => m.item._id),
+      ['opt-perfect'],
+    );
+    assert.equal(findMatchingItems(BASE_LOST_ITEM, candidates, { maxResults: 1 }).length, 1);
+  });
+
+  it('requires both whitespace-padded and mixed-case types to be recognised', () => {
+    const messySource = { ...BASE_LOST_ITEM, _id: 'src-messy', type: '  Lost ' };
+    const messyCandidate = {
+      ...BASE_LOST_ITEM,
+      _id: 'cand-messy',
+      type: 'FOUND',
+      status: '  Active ',
+    };
+
+    assert.equal(findMatchingItems(messySource, [messyCandidate]).length, 1);
+    assert.deepEqual(findMatchingItems({ ...BASE_LOST_ITEM, type: 'stolen' }, [messyCandidate]), []);
+  });
+
+  it('never exceeds 100 and never scores non-string attributes', () => {
+    const weirdCandidate = {
+      _id: 'weird',
+      title: 42,
+      category: 42,
+      location: { name: 'Central Library' },
+      color: ['Black'],
+      date: '2026-12-08T10:00:00.000Z',
+      type: 'found',
+      status: 'active',
+    };
+    const weirdSource = { ...weirdCandidate, _id: 'weird-src', type: 'lost' };
+
+    const result = calculateMatchScore(weirdSource, weirdCandidate);
+    assert.equal(result.matchingScore, 10); // date only; 42!==42, no coercion anywhere
+    assert.ok(result.matchingScore <= result.maxScore);
+    assert.equal(result.maxScore, 100);
+  });
+
+  it('scores a null or undefined source as zero without crashing', () => {
+    const perfectFound = { ...BASE_LOST_ITEM, _id: 'found-vs-null', type: 'found' };
+
+    assert.equal(calculateMatchScore(null, perfectFound).matchingScore, 0);
+    assert.equal(calculateMatchScore(undefined, perfectFound).matchingScore, 0);
+    assert.deepEqual(findMatchingItems(null, [perfectFound]), []);
+    assert.deepEqual(findMatchingItems(undefined, [perfectFound]), []);
+  });
+
+  it('skips null, undefined, and primitive entries inside the candidate list', () => {
+    const perfectFound = { ...BASE_LOST_ITEM, _id: 'found-among-junk', type: 'found' };
+
+    const matches = findMatchingItems(BASE_LOST_ITEM, [
+      null,
+      undefined,
+      42,
+      'found',
+      {},
+      perfectFound,
+    ]);
+    assert.equal(matches.length, 1);
+    assert.equal(matches[0].item._id, 'found-among-junk');
+  });
+
+  it('fails soft instead of throwing on invalid candidate lists and options', () => {
+    const perfectFound = { ...BASE_LOST_ITEM, _id: 'found-failsoft', type: 'found' };
+
+    for (const badList of [null, 42, {}, 'abc']) {
+      assert.deepEqual(findMatchingItems(BASE_LOST_ITEM, badList), []);
+    }
+
+    assert.equal(findMatchingItems(BASE_LOST_ITEM, [perfectFound], null).length, 1);
+    assert.equal(findMatchingItems(BASE_LOST_ITEM, [perfectFound], 'options').length, 1);
+    assert.equal(findMatchingItems(BASE_LOST_ITEM, [perfectFound], { minScore: NaN }).length, 1);
+    assert.equal(findMatchingItems(BASE_LOST_ITEM, [perfectFound], { maxResults: NaN }).length, 1);
+    assert.deepEqual(findMatchingItems(BASE_LOST_ITEM, [perfectFound], { maxResults: -3 }), []);
+    assert.equal(
+      findMatchingItems(BASE_LOST_ITEM, [perfectFound, perfectFound], { maxResults: 2.5 }).length,
+      2,
+    );
+  });
+
+  it('pins the public score-for-same-type behaviour of calculateMatchScore', () => {
+    // calculateMatchScore is a pure similarity scorer and does not filter by
+    // type; findMatchingItems is the gatekeeper that enforces opposite types.
+    const identicalLost = { ...BASE_LOST_ITEM, _id: 'lost-clone' };
+
+    assert.equal(calculateMatchScore(BASE_LOST_ITEM, identicalLost).matchingScore, 100);
+    assert.deepEqual(findMatchingItems(BASE_LOST_ITEM, [identicalLost]), []);
+  });
 });
 
 describe('GET /api/items/:id/matches endpoint', () => {

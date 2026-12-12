@@ -160,11 +160,19 @@ function getItemId(item) {
 function findMatchingItems(
   sourceItem,
   candidateItems = [],
-  {
-    minScore = MIN_MATCH_THRESHOLD,
-    maxResults = MAX_MATCH_RESULTS,
-  } = {}
+  options = {}
 ) {
+  // Fail soft on invalid options: null/non-object falls back to defaults,
+  // and non-finite numbers are replaced instead of corrupting the filter/cap.
+  const rawOptions = options && typeof options === 'object' ? options : {};
+  const minScore = Number.isFinite(rawOptions.minScore)
+    ? rawOptions.minScore
+    : MIN_MATCH_THRESHOLD;
+  const maxResults =
+    typeof rawOptions.maxResults === 'number' && !Number.isNaN(rawOptions.maxResults)
+      ? Math.max(0, Math.floor(rawOptions.maxResults))
+      : MAX_MATCH_RESULTS;
+
   const sourceType = normalizeText(sourceItem?.type);
   if (sourceType !== 'lost' && sourceType !== 'found') {
     return [];
@@ -173,9 +181,12 @@ function findMatchingItems(
   const targetOppositeType = sourceType === 'lost' ? 'found' : 'lost';
   const sourceId = getItemId(sourceItem);
 
+  // Fail soft on non-iterable candidate collections instead of throwing.
+  const candidates = Array.isArray(candidateItems) ? candidateItems : [];
+
   const scoredMatches = [];
 
-  for (const candidate of candidateItems) {
+  for (const candidate of candidates) {
     if (!candidate) continue;
 
     const candidateId = getItemId(candidate);
